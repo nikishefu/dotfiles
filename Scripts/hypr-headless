@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+
+import os
+import socket
+import subprocess
+from pathlib import Path
+
+
+def evaluate(code):
+    result = subprocess.run(
+        ["hyprctl", "eval", code], check=True, stdout=subprocess.PIPE, text=True
+    )
+    if result.stdout.strip() != "ok":
+        raise RuntimeError(result.stdout.strip())
+
+
+def main():
+    instance = Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+    lock = Path.home() / "Scripts" / "lock"
+    subprocess.run([lock, "--daemonize"], check=True)
+
+    with socket.socket(socket.AF_UNIX) as events:
+        events.connect(str(instance / ".socket2.sock"))
+        with events.makefile("rb") as stream:
+            try:
+                evaluate("""
+                    assert(hl.dispatch(hl.dsp.submap("headless")).ok, "could not enter headless submap")
+                    assert(hl.dispatch(hl.dsp.dpms({ action = "disable" })).ok, "could not turn off displays")
+                """)
+                for event in stream:
+                    if event == b"configreloaded>>\n":
+                        break
+                    if event.startswith(b"submap>>") and event != b"submap>>headless\n":
+                        return
+                else:
+                    return  # The compositor closed the event socket.
+            except (RuntimeError, subprocess.CalledProcessError):
+                evaluate('hl.dispatch(hl.dsp.submap("reset"))')
+                raise
+
+    evaluate("""
+        hl.dispatch(hl.dsp.dpms({ action = "enable" }))
+        hl.dispatch(hl.dsp.submap("reset"))
+    """)
+
+
+if __name__ == "__main__":
+    main()

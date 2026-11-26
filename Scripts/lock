@@ -5,11 +5,16 @@ if pidof gtklock >/dev/null; then
 fi
 
 hyprctl switchxkblayout keyd-virtual-keyboard 0
-grim /tmp/lock.jpg
+# Keep the previous background if screencopy fails or returns a black frame.
+if background=$(mktemp /tmp/lock.XXXXXX.jpg); then
+    trap 'rm -f -- "$background"' EXIT
+    if nonblack=$(timeout 2s grim -t png - | magick png:- \
+        -alpha off -scale 5% -fill black -colorize 20 -scale 2000% \
+        -format '%[fx:maxima > 0]' -write info: "$background") &&
+        [ "$nonblack" = 1 ]; then
+        mv -fT -- "$background" /tmp/lock.jpg
+    fi
+    rm -f -- "$background"
+fi
 
-convert \
-    -scale 5% \
-    -fill black -colorize 20 \
-    -scale 2000% \
-    /tmp/lock.jpg /tmp/lock.jpg
-gtklock
+exec gtklock "$@"

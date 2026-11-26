@@ -8,6 +8,13 @@ hl.monitor({
 hl.monitor({
 	output = "eDP-1",
 	mode = "1920x1080@60",
-	position = "0x0",
+	position = "auto-right",
 	scale = "1.25",
+})
+
+hl.monitor({
+	output = "",
+	mode = "preferred",
+	position = "auto",
+	scale = 1,
 })

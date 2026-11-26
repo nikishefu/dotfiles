@@ -30,6 +30,7 @@ hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("pkill -SIGUSR2 waybar"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload && notify-send 'Hyprland reloaded'"))
 
 -- Session commands
+hl.bind(mainMod .. " + SHIFT + Escape", hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("hyprshutdown"))
 hl.bind(mainMod .. " + DELETE", hl.dsp.exec_cmd("systemctl poweroff"))
 hl.bind(mainMod .. " + SHIFT + DELETE", hl.dsp.exec_cmd("systemctl reboot"))
@@ -41,23 +42,20 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
 -- VPN
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("ip a | grep tun0 && nmcli con down Infra || nmcli con up Infra"))
 
--- Headless mode turns off the displays and pauses idle handling until a keypress.
+-- Headless mode locks and turns off the displays until a keypress.
 hl.bind(
 	mainMod .. " + SHIFT + C",
 	hl.dsp.exec_cmd([[
-		"$HOME/Scripts/lock" --daemonize || exit
-		killall hypridle
-		hyprctl eval '
-			hl.dispatch(hl.dsp.submap("headless"))
-			hl.dispatch(hl.dsp.dpms({ action = "disable" }))
-		'
+		exec flock --nonblock --close "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/headless.lock" \
+			systemd-inhibit --what=idle --who=Hyprland --why="Headless mode" \
+			python3 "$HOME/Scripts/hypr-headless"
 	]]),
 	{ locked = true }
 )
 hl.define_submap("headless", function()
 	hl.bind("catchall", function()
+		hl.dispatch(hl.dsp.dpms({ action = "enable" }))
 		hl.dispatch(hl.dsp.submap("reset"))
-		hl.exec_cmd([[hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })'; exec hypridle]])
 	end, { locked = true, ignore_mods = true })
 end)
 
