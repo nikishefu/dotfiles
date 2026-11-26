@@ -11,7 +11,6 @@ local colors = {
     fg       = '#bbc2cf',
     yellow   = '#ECBE7B',
     cyan     = '#33dccc',
-    darkblue = '#081633',
     green    = '#98be65',
     orange   = '#FF8800',
     violet   = '#a9a1e1',
@@ -26,11 +25,6 @@ local conditions = {
     end,
     hide_in_width = function()
         return vim.fn.winwidth(0) > 80
-    end,
-    check_git_workspace = function()
-        local filepath = vim.fn.expand('%:p:h')
-        local gitdir = vim.fn.finddir('.git', filepath .. ';')
-        return gitdir and #gitdir > 0 and #gitdir < #filepath
     end,
 }
 
@@ -142,30 +136,10 @@ ins_left {
     },
 }
 
--- Insert mid section. You can make any number of sections in neovim :)
--- for lualine it's any number greater then 2
--- ins_left {
---     function()
---         return '%='
---     end,
--- }
-
 ins_right {
-    -- Lsp server name .
     function()
-        local msg = 'No Active Lsp'
-        local buf_ft = vim.api.nvim_get_option_value('filetype', { buf = 0 })
-        local clients = vim.lsp.get_clients()
-        if next(clients) == nil then
-            return msg
-        end
-        for _, client in ipairs(clients) do
-            local filetypes = client.config.filetypes
-            if filetypes and vim.fn.index(filetypes, buf_ft) ~= -1 then
-                return client.name
-            end
-        end
-        return msg
+        local client = vim.lsp.get_clients({ bufnr = 0 })[1]
+        return client and client.name or 'No Active Lsp'
     end,
     icon = '',
 }

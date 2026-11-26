@@ -31,7 +31,6 @@ export PATH=$PATH:$(go env GOPATH)/bin
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 alias sv='EDITOR=nvim sudoedit'
-alias e='yazi'
 alias tmux='TERM=xterm-256color tmux'
 alias ssh='TERM=xterm-256color ssh'
 alias claude='proxy claude'
@@ -53,3 +52,13 @@ alias notes='cd ~/Notes && zk edit -i'
 export CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)
 
 nv() { if [[ -v TMUX ]]; then tmux new-window nvim "$@"; else tmux new-session nvim "$@"; fi; }
+
+eval "$(zoxide init bash)"
+
+function e() {
+	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+	command yazi "$@" --cwd-file="$tmp"
+	IFS= read -r -d '' cwd < "$tmp"
+	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd" || builtin true
+	command rm -f -- "$tmp"
+}

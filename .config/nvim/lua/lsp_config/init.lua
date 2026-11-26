@@ -1,45 +1,52 @@
 ---
 -- LSP configuration
 ---
-local lsp_zero = require('lsp-zero')
+vim.api.nvim_create_autocmd('LspAttach', {
+    group = vim.api.nvim_create_augroup('LspKeymaps', { clear = true }),
+    callback = function(event)
+        local opts = { buf = event.buf }
 
-local lsp_attach = function(client, bufnr)
-    local opts = { buffer = bufnr }
+        vim.keymap.set('n', 'K', function()
+            vim.lsp.buf.hover({ border = 'rounded' })
+        end, opts)
+        vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
+        vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, opts)
+        vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts)
+        vim.keymap.set('n', 'go', vim.lsp.buf.type_definition, opts)
+        vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
+        vim.keymap.set('n', 'gs', function()
+            vim.lsp.buf.signature_help({ border = 'rounded' })
+        end, opts)
+        vim.keymap.set('n', '<F2>', vim.lsp.buf.rename, opts)
+        vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts)
+    end,
+})
 
-    vim.keymap.set('n', 'K', '<cmd>lua vim.lsp.buf.hover()<cr>', opts)
-    vim.keymap.set('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<cr>', opts)
-    vim.keymap.set('n', 'gD', '<cmd>lua vim.lsp.buf.declaration()<cr>', opts)
-    vim.keymap.set('n', 'gi', '<cmd>lua vim.lsp.buf.implementation()<cr>', opts)
-    vim.keymap.set('n', 'go', '<cmd>lua vim.lsp.buf.type_definition()<cr>', opts)
-    vim.keymap.set('n', 'gr', '<cmd>lua vim.lsp.buf.references()<cr>', opts)
-    vim.keymap.set('n', 'gs', '<cmd>lua vim.lsp.buf.signature_help()<cr>', opts)
-    vim.keymap.set('n', '<F2>', '<cmd>lua vim.lsp.buf.rename()<cr>', opts)
-    vim.keymap.set('n', '<F4>', '<cmd>lua vim.lsp.buf.code_action()<cr>', opts)
-    vim.keymap.set('n', 'g[', '<cmd>lua vim.diagnostic.goto_prev()<cr>')
-    vim.keymap.set('n', 'g]', '<cmd>lua vim.diagnostic.goto_next()<cr>')
+local function show_jump_diagnostic(_, bufnr)
+    vim.diagnostic.open_float({ bufnr = bufnr, scope = 'cursor', focus = false })
 end
 
-lsp_zero.extend_lspconfig({
-    sign_text = true,
-    lsp_attach = lsp_attach,
-    float_border = 'rounded',
+vim.keymap.set('n', 'g[', function()
+    vim.diagnostic.jump({ count = -1, on_jump = show_jump_diagnostic })
+end, { desc = 'Previous diagnostic' })
+vim.keymap.set('n', 'g]', function()
+    vim.diagnostic.jump({ count = 1, on_jump = show_jump_diagnostic })
+end, { desc = 'Next diagnostic' })
+
+vim.opt.signcolumn = 'yes'
+vim.diagnostic.config({ float = { border = 'rounded' } })
+
+vim.lsp.config('*', {
     capabilities = require('cmp_nvim_lsp').default_capabilities(),
 })
 
 require('mason').setup({})
 require('mason-lspconfig').setup({
-    -- Replace the language servers listed here
-    -- with the ones you want to install
     ensure_installed = {
         'clangd', 'neocmake', 'cssls', 'dockerls',
         'docker_compose_language_service', 'gopls', 'lua_ls',
         'marksman', 'autotools_ls', 'pyright',
     },
-    handlers = {
-        function(server_name)
-            vim.lsp.config(server_name).setup({})
-        end,
-    }
 })
 
 ---
@@ -49,10 +56,7 @@ local cmp = require('cmp')
 
 cmp.setup({
     sources = {
-        { name = 'path' },
         { name = 'nvim_lsp' },
-        { name = 'buffer' },
-        { name = 'neorg' },
     },
     formatting = {
         fields = { 'abbr', 'kind', 'menu' },
@@ -74,7 +78,6 @@ cmp.setup({
         ['<C-j>'] = cmp.mapping.select_next_item(),
         ['<C-k>'] = cmp.mapping.select_prev_item(),
     }),
-    preselect = 'item',
     completion = {
         completeopt = 'menu,menuone,noinsert'
     },

@@ -50,4 +50,19 @@
 	<patterns>*</patterns>
 	<image-files/>
 </action>
+<action>
+	<icon>edit-copy</icon>
+	<name>Copy filename</name>
+	<submenu></submenu>
+	<unique-id>1790000905755013-1</unique-id>
+	<command>wl-copy &apos;%n&apos;</command>
+	<description>Copy filename into wl-clipboard</description>
+	<range>1</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>
