@@ -41,14 +41,24 @@ hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
 -- VPN
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("ip a | grep tun0 && nmcli con down Infra || nmcli con up Infra"))
 
--- Headless mode: disable display, prevent sleep and lock. Press any key to exit
-hl.bind(mainMod .. " + SHIFT + C", function ()
-    hl.dispatch(hl.dsp.submap("headless"))
-end)
+-- Headless mode turns off the displays and pauses idle handling until a keypress.
+hl.bind(
+	mainMod .. " + SHIFT + C",
+	hl.dsp.exec_cmd([[
+		"$HOME/Scripts/lock" --daemonize || exit
+		killall hypridle
+		hyprctl eval '
+			hl.dispatch(hl.dsp.submap("headless"))
+			hl.dispatch(hl.dsp.dpms({ action = "disable" }))
+		'
+	]]),
+	{ locked = true }
+)
 hl.define_submap("headless", function()
-    hl.bind("catchall", function ()
-        hl.dsp.submap("reset")
-    end)
+	hl.bind("catchall", function()
+		hl.dispatch(hl.dsp.submap("reset"))
+		hl.exec_cmd([[hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })'; exec hypridle]])
+	end, { locked = true, ignore_mods = true })
 end)
 
 -- ======
