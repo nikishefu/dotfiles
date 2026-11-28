@@ -1,8 +1,10 @@
 hl.monitor({
 	output = "DP-1",
-	mode = "3440x1440@180",
+	mode = "3440x1440@144", -- Fits 10-bit RGB within DP 1.4 bandwidth without DSC.
 	position = "0x0",
 	scale = "1.07",
+	bitdepth = 10,
+	cm = "srgb", -- Hyprland can still switch to HDR for fullscreen content.
 })
 
 hl.monitor({
